@@ -26,7 +26,7 @@ function Chatgpt() {
         </div>
 
         {/* YouTube Section */}
-        <section className="p-10">
+        <section className="">
           <SmartChatApp isOpen={isSidebarOpen} />
         </section>
       </div>

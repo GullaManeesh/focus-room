@@ -7,6 +7,7 @@ import authRouter from "./routes/authRoutes.js";
 import userRouter from "./routes/userRouter.js";
 import focusRouter from "./routes/fousedTimeRoutes.js";
 import chatgptRouter from "./routes/chatgptRoutes.js";
+import youtubeRouter from "./routes/youtubeRouter.js";
 
 dotenv.config();
 
@@ -36,6 +37,8 @@ app.use("/api/user", userRouter);
 app.use("/api/focus", focusRouter);
 
 app.use("/api/chatgpt", chatgptRouter);
+
+app.use("/api/youtube", youtubeRouter);
 
 app.listen(port, () => {
   console.log(`server is running on http://localhost:${port}`);

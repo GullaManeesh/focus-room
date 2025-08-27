@@ -10,6 +10,7 @@ import FocusRoom from "./pages/FocusRoom.jsx";
 import Youtube from "./pages/Youtube.jsx";
 import Chatgpt from "./pages/Chatgpt.jsx";
 import Spotify from "./pages/Spotify.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
         <Route path="/focus-room" element={<FocusRoom />}></Route>
         <Route path="/youtube" element={<Youtube />}></Route>
         <Route path="/chatgpt" element={<Chatgpt />}></Route>
+        <Route path="/dashboard" element={<Dashboard />}></Route>
         <Route path="/spotify" element={<Spotify />}></Route>
         <Route path="/password-reset" element={<ResetPassword />}></Route>
       </Routes>

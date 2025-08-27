@@ -5,6 +5,7 @@ import FocusTimer from "../components/FocusTimer";
 import youtubeApi from "../controllers/youtubeApi";
 import UserProfile from "../components/UserProfile";
 import { Search, X } from "lucide-react";
+import toast from "react-hot-toast";
 
 // Helper to detect and extract YouTube video ID
 function extractVideoId(url) {
@@ -32,6 +33,18 @@ function Youtube() {
   const [error, setError] = useState("");
   const [selectedVideo, setSelectedVideo] = useState(null);
 
+  const copyYouTubeUrl = (videoId) => {
+    const url = `https://www.youtube.com/watch?v=${videoId}`;
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        toast.success("YouTube URL copied!");
+      })
+      .catch((err) => {
+        toast.error("Failed to copy URL:", err);
+      });
+  };
+
   const searchVideos = async (search) => {
     try {
       setLoading(true);
@@ -39,34 +52,45 @@ function Youtube() {
 
       const videoId = extractVideoId(search);
 
+      let videos = [];
+
       if (videoId) {
         const statsRes = await youtubeApi.get("/videos", {
           params: { id: videoId, part: "snippet,statistics" },
         });
-        setSearchedVideos(statsRes.data.items || []);
-        return;
+        videos = statsRes.data.items || [];
+      } else {
+        const res = await youtubeApi.get("/search", {
+          params: { q: search, type: "video" },
+        });
+        const videoIds = res.data.items.map((v) => v.id.videoId).join(",");
+        if (!videoIds) {
+          setSearchedVideos([]);
+          return;
+        }
+        const statsRes = await youtubeApi.get("/videos", {
+          params: { id: videoIds, part: "snippet,statistics" },
+        });
+        videos = statsRes.data.items || [];
       }
 
-      const res = await youtubeApi.get("/search", {
-        params: {
-          q: search,
-          type: "video",
-        },
-      });
+      // Fetch channel logos
+      const channels = {};
+      await Promise.all(
+        videos.map(async (video) => {
+          const channelId = video.snippet.channelId;
+          if (!channels[channelId]) {
+            const channelRes = await youtubeApi.get("/channels", {
+              params: { part: "snippet", id: channelId },
+            });
+            channels[channelId] =
+              channelRes.data.items[0].snippet.thumbnails.default.url;
+          }
+          video.channelLogo = channels[channelId]; // attach logo
+        })
+      );
 
-      const videos = res.data.items || [];
-      const videoIds = videos.map((v) => v.id.videoId).join(",");
-
-      if (!videoIds) {
-        setSearchedVideos([]);
-        return;
-      }
-
-      const statsRes = await youtubeApi.get("/videos", {
-        params: { id: videoIds, part: "snippet,statistics" },
-      });
-
-      setSearchedVideos(statsRes.data.items || []);
+      setSearchedVideos(videos);
     } catch (err) {
       console.error("Error fetching videos:", err);
       setError("Failed to load videos. Check your API key or quota.");
@@ -157,7 +181,6 @@ function Youtube() {
               </motion.h1>
             </div>
           )}
-          {/* Search Input */}
           {!selectedVideo && (
             <div className="flex gap-2 justify-center mb-8 items-center w-full max-w-3xl mx-auto rounded-md overflow-hidden border border-gray-600">
               <input
@@ -227,7 +250,13 @@ function Youtube() {
                   variants={itemVariants}
                   onClick={() => setSelectedVideo(video)}
                   whileHover={{ scale: 1.02 }}>
-                  <div className="relative mb-3 rounded-lg overflow-hidden">
+                  <div
+                    className="relative mb-3 rounded-lg overflow-hidden cursor-pointer"
+                    onClick={() => setSelectedVideo(video)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      copyYouTubeUrl(video.id);
+                    }}>
                     <img
                       src={video.snippet.thumbnails.high?.url}
                       alt={video.snippet.title}
@@ -235,34 +264,35 @@ function Youtube() {
                     />
                   </div>
 
-                  {/* Video title */}
                   <h3 className="text-sm font-semibold mb-1">
                     {video.snippet.title}
                   </h3>
-
-                  {/* Channel info */}
-                  <div className="flex items-center gap-3 mb-1">
-                    <div className="w-10 h-10 bg-red-400 rounded-full overflow-hidden">
-                      <img
-                        src={video.snippet.thumbnails.default?.url} // Ideally fetch channel thumbnail separately
-                        alt={video.snippet.channelTitle}
-                        className="w-full h-full rounded-full object-cover object-center"
-                      />
+                  <div className="flex items-center justify-between mb-2">
+                    {/* Channel info */}
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-400">
+                        <img
+                          src={video.channelLogo}
+                          alt={video.snippet.channelTitle}
+                          className="w-full h-full object-cover object-center"
+                        />
+                      </div>
+                      <span className="text-gray-400 text-sm">
+                        {video.snippet.channelTitle}
+                      </span>
                     </div>
-                    <span className="text-gray-400 text-sm">
-                      {video.snippet.channelTitle}
-                    </span>
-                  </div>
 
-                  {/* Views and upload date */}
-                  <p className="text-gray-500 text-xs">
-                    {video.statistics?.viewCount
-                      ? `${Number(
-                          video.statistics.viewCount
-                        ).toLocaleString()} views`
-                      : "Views unavailable"}{" "}
-                    • {new Date(video.snippet.publishedAt).toLocaleDateString()}
-                  </p>
+                    {/* Views & Upload Date */}
+                    <p className="text-gray-500 text-xs text-right">
+                      {video.statistics?.viewCount
+                        ? `${Number(
+                            video.statistics.viewCount
+                          ).toLocaleString()} views`
+                        : "Views unavailable"}{" "}
+                      <br />•{" "}
+                      {new Date(video.snippet.publishedAt).toLocaleDateString()}
+                    </p>
+                  </div>
                 </motion.div>
               ))}
             </motion.div>

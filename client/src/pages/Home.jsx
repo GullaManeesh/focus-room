@@ -171,6 +171,16 @@ function Home() {
               </motion.span>
             ))}
           </motion.h1>
+          <motion.button
+            onClick={handleNavigate}
+            className="cursor-pointer mb-5 px-6 sm:px-8 md:px-12 py-3 sm:py-4 border border-white sm:border-2 bg-transparent text-white font-bold tracking-wider sm:tracking-widest hover:bg-white hover:text-black transition-all duration-500 relative overflow-hidden group text-sm sm:text-base"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}>
+            <motion.div className="cursor-pointer absolute inset-0 bg-white transform -translate-x-full group-hover:translate-x-0 transition-transform duration-500" />
+            <span className="cursor-pointer relative z-10">
+              ENTER FOCUS MODE
+            </span>
+          </motion.button>
 
           {/* Subtitle - Responsive text */}
           <motion.div
@@ -245,18 +255,7 @@ function Home() {
           className="mt-12 sm:mt-16 md:mt-20"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 2, duration: 1 }}>
-          <motion.button
-            onClick={handleNavigate}
-            className="cursor-pointer px-6 sm:px-8 md:px-12 py-3 sm:py-4 border border-white sm:border-2 bg-transparent text-white font-bold tracking-wider sm:tracking-widest hover:bg-white hover:text-black transition-all duration-500 relative overflow-hidden group text-sm sm:text-base"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}>
-            <motion.div className="cursor-pointer absolute inset-0 bg-white transform -translate-x-full group-hover:translate-x-0 transition-transform duration-500" />
-            <span className="cursor-pointer relative z-10">
-              ENTER FOCUS MODE
-            </span>
-          </motion.button>
-        </motion.div>
+          transition={{ delay: 2, duration: 1 }}></motion.div>
       </div>
     </div>
   );

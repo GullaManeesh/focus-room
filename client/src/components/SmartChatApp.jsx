@@ -6,104 +6,106 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { atomDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import toast from "react-hot-toast";
+import youtubeApi from "../controllers/youtubeApi";
+
+const MarkdownComponents = {
+  code({ node, inline, className, children, ...props }) {
+    const match = /language-(\w+)/.exec(className || "");
+    return !inline && match ? (
+      <SyntaxHighlighter
+        style={atomDark}
+        language={match[1]}
+        PreTag="div"
+        {...props}
+        className="rounded-lg text-xs sm:text-sm overflow-x-auto">
+        {String(children).replace(/\n$/, "")}
+      </SyntaxHighlighter>
+    ) : (
+      <code
+        className="bg-gray-700 px-1 py-0.5 rounded text-xs sm:text-sm"
+        {...props}>
+        {children}
+      </code>
+    );
+  },
+  h1: ({ node, ...props }) => (
+    <h1
+      className="text-lg sm:text-xl md:text-2xl font-bold my-2 sm:my-4"
+      {...props}
+    />
+  ),
+  h2: ({ node, ...props }) => (
+    <h2
+      className="text-base sm:text-lg md:text-xl font-bold my-2 sm:my-3"
+      {...props}
+    />
+  ),
+  h3: ({ node, ...props }) => (
+    <h3
+      className="text-sm sm:text-base md:text-lg font-bold my-1 sm:my-2"
+      {...props}
+    />
+  ),
+  h4: ({ node, ...props }) => (
+    <h4 className="text-sm sm:text-base font-bold my-1 sm:my-2" {...props} />
+  ),
+  p: ({ node, ...props }) => (
+    <p
+      className="my-1 sm:my-2 leading-relaxed text-sm sm:text-base"
+      {...props}
+    />
+  ),
+  ul: ({ node, ...props }) => (
+    <ul
+      className="list-disc pl-3 sm:pl-5 my-1 sm:my-2 text-sm sm:text-base"
+      {...props}
+    />
+  ),
+  ol: ({ node, ...props }) => (
+    <ol
+      className="list-decimal pl-3 sm:pl-5 my-1 sm:my-2 text-sm sm:text-base"
+      {...props}
+    />
+  ),
+  li: ({ node, ...props }) => <li className="my-0.5 sm:my-1" {...props} />,
+  blockquote: ({ node, ...props }) => (
+    <blockquote
+      className="border-l-2 sm:border-l-4 border-gray-500 pl-2 sm:pl-4 italic my-1 sm:my-2 text-sm sm:text-base"
+      {...props}
+    />
+  ),
+  a: ({ node, ...props }) => (
+    <a
+      className="text-blue-400 hover:underline text-sm sm:text-base break-all"
+      target="_blank"
+      rel="noopener noreferrer"
+      {...props}
+    />
+  ),
+  table: ({ node, ...props }) => (
+    <div className="overflow-x-auto">
+      <table
+        className="border-collapse border border-gray-600 my-2 sm:my-4 min-w-full text-xs sm:text-sm"
+        {...props}
+      />
+    </div>
+  ),
+  th: ({ node, ...props }) => (
+    <th
+      className="border border-gray-600 px-2 sm:px-4 py-1 sm:py-2 bg-gray-700"
+      {...props}
+    />
+  ),
+  td: ({ node, ...props }) => (
+    <td
+      className="border border-gray-600 px-2 sm:px-4 py-1 sm:py-2"
+      {...props}
+    />
+  ),
+};
 
 const ChatMessage = ({ message }) => {
-  const MarkdownComponents = {
-    code({ node, inline, className, children, ...props }) {
-      const match = /language-(\w+)/.exec(className || "");
-      return !inline && match ? (
-        <SyntaxHighlighter
-          style={atomDark}
-          language={match[1]}
-          PreTag="div"
-          {...props}
-          className="rounded-lg text-xs sm:text-sm overflow-x-auto">
-          {String(children).replace(/\n$/, "")}
-        </SyntaxHighlighter>
-      ) : (
-        <code
-          className="bg-gray-700 px-1 py-0.5 rounded text-xs sm:text-sm"
-          {...props}>
-          {children}
-        </code>
-      );
-    },
-    h1: ({ node, ...props }) => (
-      <h1
-        className="text-lg sm:text-xl md:text-2xl font-bold my-2 sm:my-4"
-        {...props}
-      />
-    ),
-    h2: ({ node, ...props }) => (
-      <h2
-        className="text-base sm:text-lg md:text-xl font-bold my-2 sm:my-3"
-        {...props}
-      />
-    ),
-    h3: ({ node, ...props }) => (
-      <h3
-        className="text-sm sm:text-base md:text-lg font-bold my-1 sm:my-2"
-        {...props}
-      />
-    ),
-    h4: ({ node, ...props }) => (
-      <h4 className="text-sm sm:text-base font-bold my-1 sm:my-2" {...props} />
-    ),
-    p: ({ node, ...props }) => (
-      <p
-        className="my-1 sm:my-2 leading-relaxed text-sm sm:text-base"
-        {...props}
-      />
-    ),
-    ul: ({ node, ...props }) => (
-      <ul
-        className="list-disc pl-3 sm:pl-5 my-1 sm:my-2 text-sm sm:text-base"
-        {...props}
-      />
-    ),
-    ol: ({ node, ...props }) => (
-      <ol
-        className="list-decimal pl-3 sm:pl-5 my-1 sm:my-2 text-sm sm:text-base"
-        {...props}
-      />
-    ),
-    li: ({ node, ...props }) => <li className="my-0.5 sm:my-1" {...props} />,
-    blockquote: ({ node, ...props }) => (
-      <blockquote
-        className="border-l-2 sm:border-l-4 border-gray-500 pl-2 sm:pl-4 italic my-1 sm:my-2 text-sm sm:text-base"
-        {...props}
-      />
-    ),
-    a: ({ node, ...props }) => (
-      <a
-        className="text-blue-400 hover:underline text-sm sm:text-base break-all"
-        target="_blank"
-        rel="noopener noreferrer"
-        {...props}
-      />
-    ),
-    table: ({ node, ...props }) => (
-      <div className="overflow-x-auto">
-        <table
-          className="border-collapse border border-gray-600 my-2 sm:my-4 min-w-full text-xs sm:text-sm"
-          {...props}
-        />
-      </div>
-    ),
-    th: ({ node, ...props }) => (
-      <th
-        className="border border-gray-600 px-2 sm:px-4 py-1 sm:py-2 bg-gray-700"
-        {...props}
-      />
-    ),
-    td: ({ node, ...props }) => (
-      <td
-        className="border border-gray-600 px-2 sm:px-4 py-1 sm:py-2"
-        {...props}
-      />
-    ),
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -116,7 +118,7 @@ const ChatMessage = ({ message }) => {
         <div className="flex-shrink-0 mr-2 sm:mr-3 p-1.5 sm:p-2 rounded-full bg-white text-black"></div>
       )}
       <div
-        className={`max-w-[85%]   sm:max-w-2xl min-w-[50px] sm:min-w-[50px] p-3 sm:p-4 rounded-xl ${
+        className={`max-w-[85%] sm:max-w-2xl min-w-[50px] sm:min-w-[50px] p-3 sm:p-4 rounded-xl ${
           message.role === "user"
             ? "bg-[#2a2a2a] text-white"
             : "bg-[#2a2a2a] text-white"
@@ -138,33 +140,6 @@ const ChatMessage = ({ message }) => {
   );
 };
 
-const QuizQuestion = ({ question, options, index }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.3, delay: index * 0.1 }}
-    className="bg-opacity-5 border-2 border-[#2a2a2a] border-opacity-20 rounded-xl sm:rounded-2xl p-4 sm:p-6 mx-2 sm:mx-0">
-    <h4 className="text-base sm:text-lg font-medium mb-3 sm:mb-4 leading-relaxed">
-      {index + 1}. {question}
-    </h4>
-    {options && options.length > 0 ? (
-      <div className="grid gap-2">
-        {options.map((option, idx) => (
-          <button
-            key={idx}
-            className="text-left px-3 sm:px-4 py-2 sm:py-3 bg-opacity-10 border-2 border-[#2a2a2a] border-opacity-20 rounded-lg transition-colors duration-200 hover:bg-white hover:bg-opacity-10 text-sm sm:text-base">
-            {option}
-          </button>
-        ))}
-      </div>
-    ) : (
-      <p className="text-white text-opacity-50 italic text-sm sm:text-base">
-        (Short answer question)
-      </p>
-    )}
-  </motion.div>
-);
-
 function SmartChatApp({ isOpen }) {
   const [activeMode, setActiveMode] = useState("chat");
   const [isLoading, setIsLoading] = useState(false);
@@ -172,11 +147,11 @@ function SmartChatApp({ isOpen }) {
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [messages, setMessages] = useState([]);
   const [summary, setSummary] = useState("");
-  const [quiz, setQuiz] = useState([]);
-  const [quizId, setQuizId] = useState(null);
+  const [transcript, setTranscript] = useState("");
   const endPageRef = useRef(null);
   const [summaryWords, setSummaryWords] = useState(100);
   const [summaryLevel, setSummaryLevel] = useState("Simple");
+  const [video, setVideo] = useState(null);
 
   const scrollToBottom = () => {
     endPageRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -230,28 +205,114 @@ function SmartChatApp({ isOpen }) {
 
   const handleYouTubeSubmit = async (e) => {
     e.preventDefault();
-    if (!youtubeUrl.trim()) return;
-
     setIsLoading(true);
+
+    const videoId = extractVideoId(youtubeUrl);
+    if (!videoId) {
+      toast.error("Please enter a valid YouTube URL");
+      setIsLoading(false);
+      return;
+    }
+
     try {
+      const statsRes = await youtubeApi.get("/videos", {
+        params: { id: videoId, part: "snippet,statistics" },
+      });
+      setVideo(statsRes.data.items[0] || null);
+      console.log("Fetched video details:", statsRes.data.items[0]);
+
+      const transcriptText = await fetchTranscript();
+      if (!transcriptText) {
+        toast.error("Transcript could not be fetched.");
+        setIsLoading(false);
+        return;
+      }
+
+      setTranscript(transcriptText || "");
+
       const response = await axios.post(
-        import.meta.env.VITE_BACKEND_URL + "/api/chatgpt/yt-generator",
+        import.meta.env.VITE_BACKEND_URL + "/api/youtube/yt-summary",
         {
-          url: youtubeUrl,
+          youtubeUrl,
+          transcript: transcriptText,
+          summaryWords,
+          summaryLevel,
         },
-        {
-          withCredentials: true,
-        }
+        { withCredentials: true }
       );
-      console.log(response);
 
       setSummary(response.data.summary);
-      setQuiz(response.data.quiz);
-      setQuizId(response.data.quizId);
     } catch (error) {
       console.error("YouTube analysis error:", error);
+      toast.error("Failed to generate summary.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const testUrl = (url) => {
+    return url.includes("youtube.com") || url.includes("youtu.be");
+  };
+
+  function extractVideoId(url) {
+    try {
+      const parsedUrl = new URL(url);
+      if (parsedUrl.hostname.includes("youtube.com")) {
+        return parsedUrl.searchParams.get("v");
+      }
+      if (parsedUrl.hostname.includes("youtu.be")) {
+        return parsedUrl.pathname.slice(1);
+      }
+    } catch (e) {
+      return null;
+    }
+    return null;
+  }
+
+  const fetchTranscript = async () => {
+    if (!youtubeUrl) {
+      toast.error("Please enter a YouTube URL", {
+        position: "top-center",
+        icon: "🔗",
+      });
+      return;
+    }
+    if (!testUrl(youtubeUrl)) {
+      toast.error("Please enter a valid YouTube URL", {
+        position: "top-center",
+        icon: "❌",
+      });
+      return;
+    }
+
+    try {
+      const encodedUrl = encodeURIComponent(youtubeUrl);
+      const response = await fetch(
+        `https://youtube-transcript3.p.rapidapi.com/api/transcript-with-url?url=${encodedUrl}&flat_text=true&lang=en`,
+        {
+          method: "GET",
+          headers: {
+            "x-rapidapi-host": "youtube-transcript3.p.rapidapi.com",
+            "x-rapidapi-key":
+              "d35e47d289mshcaa95f9768d61d4p1fdb41jsn86b99a932737",
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch transcript");
+      }
+
+      const data = await response.json();
+      const transcriptText = data.transcript;
+
+      return transcriptText;
+    } catch {
+      toast.error("Failed to fetch transcript. Please try again.", {
+        position: "top-center",
+        icon: "❌",
+      });
+      return;
     }
   };
 
@@ -278,7 +339,7 @@ function SmartChatApp({ isOpen }) {
   }, [activeMode]);
 
   return (
-    <div className="min-h-screen  text-white flex flex-col overflow-hidden">
+    <div className="min-h-screen text-white flex flex-col overflow-hidden">
       {/* Header */}
       <motion.header
         initial={{ y: -50, opacity: 0 }}
@@ -310,7 +371,7 @@ function SmartChatApp({ isOpen }) {
       </motion.header>
 
       {/* Main Content */}
-      <div className="flex-1 relative z-10 flex flex-col pt-16 sm:pt-20 pb-20 sm:pb-24">
+      <div className="flex-1  relative z-10 flex flex-col pt-16 sm:pt-20 pb-20 sm:pb-24">
         <AnimatePresence mode="wait">
           {activeMode === "chat" ? (
             <motion.div
@@ -372,7 +433,7 @@ function SmartChatApp({ isOpen }) {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.9 }}
                     disabled={isLoading}
-                    className="cursor-pointer px-3 sm:px-6  sm:py-3
+                    className="cursor-pointer px-3 sm:px-6 sm:py-3
                  rounded-full font-medium bg-white text-black 
                  flex items-center justify-center flex-shrink-0">
                     <Send size={14} className="sm:w-5 sm:h-5" />
@@ -383,7 +444,7 @@ function SmartChatApp({ isOpen }) {
           ) : (
             <motion.div
               key="youtube"
-              className="flex-1 px-3 sm:px-4 md:px-6 lg:px-8 max-w-7xl mx-auto w-full overflow-y-auto"
+              className="flex-1 px-3 sm:px-5 md:px-3 lg:px-3 max-w-7xl mx-auto w-full overflow-y-auto"
               initial={{ opacity: 0, x: 50 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -50 }}>
@@ -450,7 +511,7 @@ function SmartChatApp({ isOpen }) {
                     ) : (
                       <Play size={14} className="mr-2 inline sm:w-4 sm:h-4" />
                     )}
-                    Generate Quiz
+                    Generate Summary
                   </motion.button>
                 </div>
               </form>
@@ -458,31 +519,51 @@ function SmartChatApp({ isOpen }) {
               {/* Summary and Quiz Display Section */}
               <AnimatePresence>
                 <div className="space-y-4 sm:space-y-6 pb-4 sm:pb-8">
-                  {summary && (
+                  {video && (
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="bg-opacity-5 border-2 border-[#2a2a2a] border-opacity-20 rounded-xl sm:rounded-2xl p-4 sm:p-6 mx-2 sm:mx-0">
-                      <h3 className="text-lg sm:text-xl font-semibold mb-2 sm:mb-3">
-                        Video Summary
-                      </h3>
-                      <p className="text-white text-opacity-80 leading-relaxed text-sm sm:text-base">
-                        {summary}
-                      </p>
-                    </motion.div>
-                  )}
-
-                  {quiz.length > 0 && (
-                    <div className="grid gap-3 sm:gap-4 md:gap-6">
-                      {quiz.map((q, index) => (
-                        <QuizQuestion
-                          key={index}
-                          question={q.question}
-                          options={q.options}
-                          index={index}
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center mb-4 sm:mb-6 space-y-2 sm:space-y-0 sm:space-x-4">
+                        <img
+                          src={video.snippet.thumbnails.medium.url}
+                          alt={video.snippet.title}
+                          className="w-full sm:w-48 rounded-lg object-cover"
                         />
-                      ))}
-                    </div>
+                        {/* Metadata */}
+                        <div className="flex-1 text-white text-sm sm:text-base space-y-1">
+                          <h3 className="font-semibold text-lg sm:text-xl">
+                            {video.snippet.title}
+                          </h3>
+                          <p className="text-gray-400">
+                            Channel: {video.snippet.channelTitle}
+                          </p>
+                          <p className="text-gray-400">
+                            Views: {video.statistics.viewCount.toLocaleString()}{" "}
+                            | Likes:{" "}
+                            {video.statistics.likeCount?.toLocaleString() ||
+                              "N/A"}
+                          </p>
+                          <p className="text-gray-400">
+                            Published:{" "}
+                            {new Date(
+                              video.snippet.publishedAt
+                            ).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Video Summary */}
+                      {summary && (
+                        <div className="prose prose-invert max-w-none text-sm sm:text-base leading-relaxed">
+                          <ReactMarkdown
+                            components={MarkdownComponents}
+                            remarkPlugins={[remarkGfm]}>
+                            {summary}
+                          </ReactMarkdown>
+                        </div>
+                      )}
+                    </motion.div>
                   )}
                 </div>
               </AnimatePresence>

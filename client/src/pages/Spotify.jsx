@@ -2,7 +2,7 @@ import React from "react";
 import { useState } from "react";
 import SideBar from "../components/SideBar";
 import FocusTimer from "../components/FocusTimer";
-import UserProfile from "../components/userProfile";
+import UserProfile from "../components/UserProfile";
 function Spotify() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeItem, setActiveItem] = useState("spotify");
